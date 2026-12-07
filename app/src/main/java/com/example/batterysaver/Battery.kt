@@ -25,7 +25,9 @@ fun readBattery(ctx: Context): BatteryInfo {
     val temp = (i?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) / 10f
     val volt = (i?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) ?: 0) / 1000f
     val bm = ctx.getSystemService(BatteryManager::class.java)
-    val currentUa = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
+    val raw = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
+    // بعض الأجهزة تعيد التيار بالمللي أمبير وبعضها بالميكرو أمبير
+    val currentUa = if (abs(raw) < 10_000) raw * 1000 else raw
     return BatteryInfo(
         level = level * 100 / scale,
         charging = charging,
@@ -44,7 +46,7 @@ private fun remainingText(bm: BatteryManager, charging: Boolean, currentUa: Int)
         val cur = abs(currentUa)
         if (counterUah <= 0 || cur <= 0) -1 else (counterUah.toDouble() / cur * 3_600_000).toLong()
     }
-    if (ms <= 0) return "غير متاح"
+    if (ms <= 0 || ms > 100L * 3_600_000) return "غير متاح"
     val h = ms / 3_600_000
     val m = (ms % 3_600_000) / 60_000
     return "${h} س ${m} د"
